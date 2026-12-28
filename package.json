@@ -1,1 +1,1 @@
-{"name":"leadpulsecrafts","private":true,"version":"1.0.0","scripts":{"dev":"vercel dev","build":"echo static site"}}
+{"description":"BookMyCall AI — AI receptionist for HVAC and dental practices (static site + lead API, Vercel-ready).","name":"bookmycall-ai","private":true,"type":"module"}
