@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign up — BookMyCall AI</title><meta name="description" content="Create your BookMyCall AI account."><meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Sign up — BookMyCall AI"><meta property="og:description" content="Create your BookMyCall AI account."><meta property="og:type" content="website"><meta property="og:url" content="https://bookmycall.ai/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<header class="site-header"><a class="brand" href="index.html"><img src="logo.svg" alt="" class="brand-logo"><span><strong>BookMyCall <span class="brand-accent">AI</span></strong><small>Never miss a booking</small></span></a><nav class="main-nav"><a href="index.html#demo">Demo</a><a href="index.html#pricing">Pricing</a></nav></header>
+<main class="auth-wrap"><div class="card"><h1>Create account</h1><p class="section-sub">Free demo setup. No card required. <span class="fineprint">(Demo auth — stored only in this browser until production auth is connected.)</span></p>
+<form class="auth-form" id="f"><label>Your name *<input name="name" required autocomplete="name"></label>
+<label>Business name *<input name="business" required autocomplete="organization"></label>
+<label>Work email *<input name="email" type="email" required autocomplete="email"></label>
+<label>Password * (8+ characters)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+<label class="check"><input type="checkbox" required> I agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</label>
+<button class="btn btn-primary btn-lg btn-block">Create account</button><p class="form-status" id="st" role="status"></p></form>
+<p>Already have an account? <a href="login.html">Log in</a></p></div></main>
+<footer class="site-footer"><img src="logo.svg" alt="" class="footer-logo"><p><strong>BookMyCall AI</strong> · <a href="mailto:hello@bookmycall.ai">hello@bookmycall.ai</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p></footer>
+<script src="app.js"></script><script>const{$,read,write,hash}=BMC;$("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.email=d.email.trim().toLowerCase();
+let users=read("bmc_users",[]);if(users.some(u=>u.email===d.email)){$("#st").textContent="Account exists — please log in.";$("#st").className="form-status err";return}
+users.push({name:d.name,business:d.business,email:d.email,pass:await hash(d.password),created:new Date().toISOString()});write("bmc_users",users);
+localStorage.setItem("bmc_session",d.email);bmcTrack("signup");location.href="onboarding.html"};</script></body></html>

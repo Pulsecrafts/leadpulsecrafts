@@ -1,49 +1,19 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>PulseCrafts Owner Dashboard</title>
-<link rel="stylesheet" href="styles.css"></head><body>
-<header><nav class="nav"><a class="brand" href="/"><span>PulseCrafts <b>Owner</b></span></a>
-<span style="margin-left:auto;color:var(--muted)">Private — not linked from the public site</span></nav></header>
-<main class="wrap" style="padding:36px 22px 80px">
-<div id="gate" class="card" style="max-width:440px;margin:40px auto">
-<h2>Owner sign-in</h2><p>Enter the admin password set as <code>ADMIN_PASSWORD</code> in Vercel environment variables.</p>
-<label for="pw">Admin password</label><input id="pw" type="password" autocomplete="current-password">
-<p><button class="btn" id="loginBtn">Open dashboard</button></p><p id="gateMsg" role="status"></p></div>
-<div id="dash" hidden>
-<h1 style="font-size:2.2rem">Leads &amp; visitor intelligence</h1>
-<p style="color:var(--muted)">IP and approximate city/country come from Vercel request headers in production. Records are held in serverless memory + logs; set <code>LEAD_WEBHOOK_URL</code> / <code>VISIT_WEBHOOK_URL</code> for durable CRM/Sheets storage.</p>
-<div class="proof" id="stats"></div>
-<p><button class="btn ghost" id="refreshBtn">Refresh</button>
-<button class="btn ghost" id="csvLeads">Export leads CSV</button>
-<button class="btn ghost" id="csvVisits">Export visitors CSV</button>
-<button class="btn ghost" id="logoutBtn">Sign out</button></p>
-<label for="q">Search</label><input id="q" placeholder="Name, email, service, city, source…">
-<h2 style="font-size:1.6rem;margin-top:36px">Service enquiries</h2>
-<div class="table-wrap card"><table><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Service</th><th>Message</th><th>Source</th><th>Status</th></tr></thead><tbody id="leadRows"></tbody></table></div>
-<h2 style="font-size:1.6rem;margin-top:36px">Visitors</h2>
-<div class="table-wrap card"><table><thead><tr><th>Last seen</th><th>IP</th><th>Location</th><th>Device</th><th>Source / UTM</th><th>Pages</th><th>Time</th><th>Returning</th></tr></thead><tbody id="visitRows"></tbody></table></div>
-</div></main>
-<script>
-const $=s=>document.querySelector(s);let leads=[],visits=[];
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'Content-Type':'application/json','x-admin-password':sessionStorage.getItem('pc_admin')||'',...(opts.headers||{})}});
-const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
-async function load(){const [l,v]=await Promise.all([api('/api/lead'),api('/api/visit')]);leads=l.leads||[];visits=v.visits||[];render()}
-function render(){const q=$('#q').value.toLowerCase(),match=x=>JSON.stringify(x).toLowerCase().includes(q);
-const uniq=new Set(visits.map(v=>v.ip)).size,ret=visits.filter(v=>v.returning).length;
-const avg=visits.length?Math.round(visits.reduce((a,v)=>a+(v.durationSec||0),0)/visits.length):0;
-$('#stats').innerHTML=`<div><strong>${leads.length}</strong>Leads</div><div><strong>${visits.length}</strong>Sessions</div><div><strong>${uniq}</strong>Unique IPs</div><div><strong>${ret} · ${avg}s</strong>Returning · avg time</div>`;
-$('#leadRows').innerHTML=leads.filter(match).map(l=>`<tr><td>${esc((l.createdAt||'').replace('T',' ').slice(0,16))}</td><td><strong>${esc(l.name)}</strong><br>${esc(l.company)}</td><td>${esc(l.email)}<br>${esc(l.phone)}</td><td>${esc(l.service)}</td><td>${esc(l.message)}</td><td>${esc(l.source)}<br>${esc(l.utm)}</td><td><select data-id="${esc(l.id)}" class="status">${['New','Contacted','Qualified','Proposal','Won','Lost'].map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="7">No leads yet.</td></tr>';
-$('#visitRows').innerHTML=visits.filter(match).map(v=>`<tr><td>${esc((v.lastSeenAt||'').replace('T',' ').slice(0,16))}</td><td>${esc(v.ip)}</td><td>${esc([v.city,v.region,v.country].filter(Boolean).join(', ')||'—')}<br><small>${esc(v.timezone)}</small></td><td>${esc(v.device)} · ${esc(v.browser)} · ${esc(v.os)}<br><small>${esc(v.screen)} · ${esc(v.language)}</small></td><td>${esc(v.source)}<br><small>${esc(v.utm||v.referrer)}</small></td><td>${esc((v.pages||[]).join(', '))}</td><td>${esc(v.durationSec)}s</td><td>${v.returning?'Yes':'No'}</td></tr>`).join('')||'<tr><td colspan="8">No consented visits recorded yet.</td></tr>';
-document.querySelectorAll('.status').forEach(s=>s.onchange=async()=>{try{await api('/api/lead',{method:'PATCH',body:JSON.stringify({id:s.dataset.id,status:s.value})})}catch(e){alert(e.message)}})}
-function csv(rows,name){if(!rows.length)return alert('Nothing to export');const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];
-const out=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(Array.isArray(r[k])?r[k].join(' | '):r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/csv'}));a.download=name;a.click()}
-$('#loginBtn').onclick=async()=>{sessionStorage.setItem('pc_admin',$('#pw').value);
-try{await load();$('#gate').hidden=true;$('#dash').hidden=false}catch(e){sessionStorage.removeItem('pc_admin');$('#gateMsg').textContent=e.message}};
-$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#loginBtn').click()};
-$('#refreshBtn').onclick=()=>load().catch(e=>alert(e.message));
-$('#q').oninput=render;$('#csvLeads').onclick=()=>csv(leads,'pulsecrafts-leads.csv');$('#csvVisits').onclick=()=>csv(visits,'pulsecrafts-visitors.csv');
-$('#logoutBtn').onclick=()=>{sessionStorage.removeItem('pc_admin');location.reload()};
-if(sessionStorage.getItem('pc_admin'))load().then(()=>{$('#gate').hidden=true;$('#dash').hidden=false}).catch(()=>sessionStorage.removeItem('pc_admin'));
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — BookMyCall AI</title><meta name="description" content="Calls and bookings."><meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Dashboard — BookMyCall AI"><meta property="og:description" content="Calls and bookings."><meta property="og:type" content="website"><meta property="og:url" content="https://bookmycall.ai/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<div id="appShell"></div><main class="app-main"><h1>Dashboard</h1><p class="section-sub" id="sub"></p><div id="banner"></div><div class="stat-grid" id="stats"></div><div class="card"><h2>Calls</h2><div class="dash-controls"><label>Filter <select id="filter"><option value="all">All</option><option value="booked">Booked</option><option value="emergency">Emergency</option><option value="info">Info only</option></select></label><label>Search <input type="search" id="q" placeholder="Name, reason…"></label><button class="btn btn-ghost btn-small" id="csv">Export CSV</button></div><div class="table-wrap"><table class="dash-table"><thead><tr><th>Time</th><th>Caller</th><th>Reason</th><th>Outcome</th><th>Duration</th><th></th></tr></thead><tbody id="body"></tbody></table></div><p class="fineprint" id="empty" hidden>No calls match.</p></div><h2>Upcoming bookings</h2><div class="booking-grid" id="bookings"></div><p class="fineprint">Sample call data until your number is live; real calls arrive via voice-provider webhook.</p></main>
+<footer class="site-footer"><img src="logo.svg" alt="" class="footer-logo"><p><strong>BookMyCall AI</strong> · <a href="mailto:hello@bookmycall.ai">hello@bookmycall.ai</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p></footer>
+<script src="app.js"></script><script>const{$,esc,state,requireAuth,shell}=BMC;if(requireAuth()){shell("dashboard.html");const s=state();
+$("#sub").textContent=(s.profile.business||"Your business")+" · "+s.agent.name+" · "+s.agent.mode;
+if(!s.onboarded)$("#banner").innerHTML='<div class="card"><strong>Finish setup:</strong> complete onboarding so Mia can go live. <a class="btn btn-primary btn-small" href="onboarding.html">Continue onboarding</a></div>';
+const c=s.calls;$("#stats").innerHTML=[[c.length,"Calls answered"],[c.filter(x=>x.outcome==="booked").length,"Booked"],[c.filter(x=>x.outcome==="emergency").length,"Emergencies"],[s.plan.minutesUsed+" / "+s.plan.minutesIncluded,"Minutes used"]].map(([n,l])=>`<div class="stat"><strong>${n}</strong><span>${l}</span></div>`).join("");
+function render(){const f=$("#filter").value,q=$("#q").value.toLowerCase();const rows=c.filter(x=>(f==="all"||x.outcome===f)&&JSON.stringify(x).toLowerCase().includes(q));
+$("#body").innerHTML=rows.map(x=>`<tr><td>${esc(x.time)}</td><td><strong>${esc(x.caller)}</strong><br><span class="fineprint">${esc(x.phone)}</span></td><td>${esc(x.reason)}</td><td><span class="outcome-pill outcome-${x.outcome}">${x.outcome}</span></td><td>${esc(x.duration)}</td><td><button class="transcript-btn" data-id="${x.id}">Transcript</button></td></tr><tr class="transcript-row" id="t${x.id}" hidden><td colspan="6">${esc(x.transcript)}</td></tr>`).join("");
+$("#empty").hidden=rows.length>0;
+document.querySelectorAll(".transcript-btn").forEach(b=>b.onclick=()=>{const r=$("#t"+b.dataset.id);r.hidden=!r.hidden});}
+$("#filter").onchange=render;$("#q").oninput=render;render();
+$("#bookings").innerHTML=s.bookings.map(b=>`<article class="booking-card"><strong>${esc(b.when)}</strong><p>${esc(b.customer)} — ${esc(b.job)}</p><p><span class="badge badge-green">${esc(b.status)}</span></p></article>`).join("");
+$("#csv").onclick=()=>{const csv="time,caller,phone,reason,outcome,duration\n"+c.map(x=>[x.time,x.caller,x.phone,x.reason,x.outcome,x.duration].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bookmycall-calls.csv";a.click();bmcTrack("export_csv")};}
 </script></body></html>

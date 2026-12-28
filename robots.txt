@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard.html
+Disallow: /onboarding.html
+Disallow: /agent.html
+Disallow: /billing.html
+Disallow: /settings.html
+Disallow: /login.html
+Disallow: /signup.html
+Sitemap: https://bookmycall.ai/sitemap.xml

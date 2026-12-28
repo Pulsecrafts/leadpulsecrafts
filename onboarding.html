@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Onboarding — BookMyCall AI</title><meta name="description" content="Set up your AI receptionist."><meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Onboarding — BookMyCall AI"><meta property="og:description" content="Set up your AI receptionist."><meta property="og:type" content="website"><meta property="og:url" content="https://bookmycall.ai/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<div id="appShell"></div><main class="app-main"><h1>Set up your receptionist</h1><p class="section-sub">Five steps. Mia only uses what you approve here — services, prices, hours, and emergency rules.</p><div class="progress" id="prog"></div><div class="card" id="stepCard"></div></main>
+<footer class="site-footer"><img src="logo.svg" alt="" class="footer-logo"><p><strong>BookMyCall AI</strong> · <a href="mailto:hello@bookmycall.ai">hello@bookmycall.ai</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p></footer>
+<script src="app.js"></script><script>const{$,$$,esc,state,saveState,requireAuth,shell}=BMC;if(requireAuth()){shell("onboarding.html");let s=state(),step=0;
+const steps=["Business","Hours","Services","FAQs","Calendar"];
+function prog(){$("#prog").innerHTML=steps.map((x,i)=>`<span class="${i===step?"is-on":i<step?"is-done":""}">${i+1}. ${x}</span>`).join("")}
+function nav(back,next){return `<div class="wizard-nav"><button class="btn btn-ghost" id="back" ${step===0?"disabled":""}>← Back</button><button class="btn btn-primary" id="next">${next}</button></div>`}
+function bind(save){$("#back")&&($("#back").onclick=()=>{save();step--;render()});$("#next").onclick=()=>{if(save()===false)return;if(step<4){step++;render()}else{s.onboarded=true;saveState(s);bmcTrack("onboarding_complete");location.href="agent.html"}}}
+function render(){prog();const c=$("#stepCard");
+if(step===0){c.innerHTML=`<h2>Your business</h2><form class="app-form" id="f"><div class="grid-2">
+<label>Business name *<input name="business" required value="${esc(s.profile.business)}"></label><label>Your name<input name="name" value="${esc(s.profile.name)}"></label>
+<label>Trade<select name="trade">${["HVAC","Dental","Plumbing","Other"].map(t=>`<option ${s.profile.trade===t?"selected":""}>${t}</option>`).join("")}</select></label>
+<label>Business phone<input name="phone" type="tel" placeholder="(512) 555-0100" value="${esc(s.profile.phone)}"></label>
+<label>City & state<input name="city" value="${esc(s.profile.city)}"></label>
+<label>Timezone<select name="timezone">${["America/New_York","America/Chicago","America/Denver","America/Los_Angeles"].map(t=>`<option ${s.profile.timezone===t?"selected":""}>${t}</option>`).join("")}</select></label></div></form>${nav(0,"Continue →")}`;
+bind(()=>{const d=Object.fromEntries(new FormData($("#f")));if(!d.business.trim())return false;Object.assign(s.profile,d);saveState(s)});}
+else if(step===1){c.innerHTML=`<h2>Opening hours</h2><p class="fineprint">Mia answers outside these hours (and on overflow, per your agent settings).</p><form class="app-form" id="f"><div class="grid-2">${Object.entries(s.hours).map(([d,v])=>`<label>${d[0].toUpperCase()+d.slice(1)}<input name="${d}" value="${esc(v)}"></label>`).join("")}</div></form>${nav(1,"Continue →")}`;
+bind(()=>{Object.assign(s.hours,Object.fromEntries(new FormData($("#f"))));saveState(s)});}
+else if(step===2){c.innerHTML=`<h2>Services & approved prices</h2><p class="fineprint">Mia quotes only these prices. Leave price blank to book without quoting.</p><div id="rows">${s.services.map((v,i)=>row(v,i)).join("")}</div><button class="btn btn-ghost btn-small" id="add">+ Add service</button>${nav(1,"Continue →")}`;
+function row(v,i){return `<div class="repeat-row"><label>Service<input data-k="name" value="${esc(v.name)}"></label><label>Price<input data-k="price" value="${esc(v.price)}" placeholder="$89"></label><label>Duration<input data-k="duration" value="${esc(v.duration)}"></label><button class="btn btn-danger btn-small del">Remove</button></div>`}
+const collect=()=>{s.services=$$("#rows .repeat-row").map(r=>Object.fromEntries($$("input",r).map(i=>[i.dataset.k,i.value]))).filter(v=>v.name.trim());saveState(s)};
+$("#add").onclick=()=>{collect();s.services.push({name:"",price:"",duration:"60 min"});render()};
+$$(".del").forEach((b,i)=>b.onclick=()=>{collect();s.services.splice(i,1);render()});bind(collect);}
+else if(step===3){c.innerHTML=`<h2>Common questions</h2><div id="rows">${s.faqs.map(v=>`<div class="faq-row"><label>Question<input data-k="q" value="${esc(v.q)}"></label><label>Approved answer<input data-k="a" value="${esc(v.a)}"></label><button class="btn btn-danger btn-small del">Remove</button></div>`).join("")}</div><button class="btn btn-ghost btn-small" id="add">+ Add FAQ</button>${nav(1,"Continue →")}`;
+const collect=()=>{s.faqs=$$("#rows .faq-row").map(r=>Object.fromEntries($$("input",r).map(i=>[i.dataset.k,i.value]))).filter(v=>v.q.trim());saveState(s)};
+$("#add").onclick=()=>{collect();s.faqs.push({q:"",a:""});render()};
+$$(".del").forEach((b,i)=>b.onclick=()=>{collect();s.faqs.splice(i,1);render()});bind(collect);}
+else{c.innerHTML=`<h2>Calendar & booking</h2><form class="app-form" id="f"><div class="grid-2">
+<label>Calendar provider<select name="provider">${["Google Calendar","Outlook Calendar","Other / dispatch board"].map(t=>`<option ${s.calendar.provider===t?"selected":""}>${t}</option>`).join("")}</select></label>
+<label>Booking window<select name="bookingWindow">${["Next 3 days","Next 7 days","Next 14 days"].map(t=>`<option ${s.calendar.bookingWindow===t?"selected":""}>${t}</option>`).join("")}</select></label>
+<label>Buffer between jobs<select name="buffer">${["None","15 min","30 min","60 min"].map(t=>`<option ${s.calendar.buffer===t?"selected":""}>${t}</option>`).join("")}</select></label></div>
+<p class="fineprint">Calendar connection is completed with our team during setup (OAuth link sent by email). Status: <strong>${s.calendar.connected?"Connected":"Pending setup"}</strong></p></form>${nav(1,"Finish — configure agent →")}`;
+bind(()=>{Object.assign(s.calendar,Object.fromEntries(new FormData($("#f"))));saveState(s)});}}
+render();}</script></body></html>

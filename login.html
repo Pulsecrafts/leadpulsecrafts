@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in — BookMyCall AI</title><meta name="description" content="Log in to BookMyCall AI."><meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Log in — BookMyCall AI"><meta property="og:description" content="Log in to BookMyCall AI."><meta property="og:type" content="website"><meta property="og:url" content="https://bookmycall.ai/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<header class="site-header"><a class="brand" href="index.html"><img src="logo.svg" alt="" class="brand-logo"><span><strong>BookMyCall <span class="brand-accent">AI</span></strong><small>Never miss a booking</small></span></a><nav class="main-nav"><a href="index.html#demo">Demo</a><a href="index.html#pricing">Pricing</a></nav></header>
+<main class="auth-wrap"><div class="card"><h1>Welcome back</h1><p class="section-sub">Log in to your dashboard.</p>
+<form class="auth-form" id="f"><label>Work email *<input name="email" type="email" required autocomplete="email"></label>
+<label>Password *<input name="password" type="password" required autocomplete="current-password"></label>
+<button class="btn btn-primary btn-lg btn-block">Log in</button><p class="form-status" id="st" role="status"></p></form>
+<p>No account? <a href="signup.html">Sign up</a> · <a href="mailto:hello@bookmycall.ai?subject=Password%20reset">Forgot password?</a></p>
+<p class="fineprint">Demo login works with an account created in this browser.</p></div></main>
+<footer class="site-footer"><img src="logo.svg" alt="" class="footer-logo"><p><strong>BookMyCall AI</strong> · <a href="mailto:hello@bookmycall.ai">hello@bookmycall.ai</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p></footer>
+<script src="app.js"></script><script>const{$,read,hash}=BMC;$("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const email=d.email.trim().toLowerCase();
+const u=read("bmc_users",[]).find(x=>x.email===email&&x.pass===await hash(d.password));
+if(!u){$("#st").textContent="Email or password not recognised in this browser.";$("#st").className="form-status err";return}
+localStorage.setItem("bmc_session",email);bmcTrack("login");const n=new URLSearchParams(location.search).get("next");location.href=/^[a-z-]+\.html$/.test(n||"")?n:"dashboard.html"};</script></body></html>

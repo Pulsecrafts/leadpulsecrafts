@@ -131,3 +131,12 @@ tracker; honour opt-outs immediately.
   (HVAC)
 - Spanish-language agent option
 - Second trade playbook once HVAC is proven
+
+
+## Live-ready app pages (2026-12-29)
+- `signup.html` / `login.html` — demo auth in localStorage (hashed, browser-only). Production: replace with Clerk/Auth.js/Supabase + DB.
+- `onboarding.html` — 5-step wizard: business, hours, services/prices, FAQs, calendar.
+- `dashboard.html` — calls/bookings, filters/search, transcripts, CSV export (sample data until voice webhook live).
+- `agent.html`, `billing.html` (Stripe at go-live), `settings.html` (export/delete demo data).
+- `privacy.html`, `terms.html`, `robots.txt`, `sitemap.xml`, OG/JSON-LD on landing, analytics placeholder (`BMC_ANALYTICS_ID`, no tracking until set + consent).
+- Shared: `app.js` / `app.css`. Separate brand/site from PulseCrafts; deploy own repo/domain bookmycall.ai.
